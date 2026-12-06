@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center" android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <ImageView android:layout_width="112dp" android:layout_height="112dp"
+        android:src="@mipmap/ic_launcher_round" android:contentDescription="ChatConnect logo"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="20dp" android:text="ChatConnect" android:textColor="@color/primary"
+        android:textSize="24sp" android:textStyle="bold"/>
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:text="Real-Time Chatting" android:textColor="@color/text_secondary" android:textSize="14sp"/>
+    <ProgressBar android:layout_width="28dp" android:layout_height="28dp" android:layout_marginTop="32dp"/>
+</LinearLayout>

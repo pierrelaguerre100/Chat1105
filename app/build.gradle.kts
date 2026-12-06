@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.storage)
+    implementation(libs.firebase.database)
     implementation(libs.googleid)
     implementation(libs.material)
     implementation(libs.roundedimageview)
