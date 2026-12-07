@@ -46,6 +46,11 @@ public class ChatActivity extends AppCompatActivity {
     private ListenerRegistration firestoreMessagesListener;
     private boolean isSending;
 
+    /**
+     * Initializes the chat screen, recipient details, and message listeners.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
@@ -118,11 +123,23 @@ public class ChatActivity extends AppCompatActivity {
         listenForMessages();
     }
 
+    /**
+     * Creates a stable chat identifier shared by both participants.
+     *
+     * @param first one participant identifier
+     * @param second the other participant identifier
+     * @return the combined, stable chat identifier
+     */
     private String createChatId(String first, String second) {
         if (first.compareTo(second) < 0) return first + "_" + second;
         return second + "_" + first;
     }
 
+    /**
+     * Creates or updates the conversation record for the current chat.
+     *
+     * @param senderId identifier of the signed-in participant
+     */
     private void createOrUpdateConversation(String senderId) {
         if (TextUtils.isEmpty(receiverId)) return;
         HashMap<String, Object> conversation = new HashMap<>();
@@ -137,6 +154,7 @@ public class ChatActivity extends AppCompatActivity {
                 .document(chatId).set(conversation, SetOptions.merge());
     }
 
+    /** Listens for message documents and updates the RecyclerView when they change. */
     private void listenForMessages() {
         firestoreMessagesListener = FirebaseFirestore.getInstance()
                 .collection(Constants.KEY_COLLECTION_MESSAGES)
@@ -168,6 +186,7 @@ public class ChatActivity extends AppCompatActivity {
                 });
     }
 
+    /** Validates the current input and sends a message through a Firestore batch write. */
     private void sendMessage() {
         if (isSending) return;
 
@@ -221,6 +240,7 @@ public class ChatActivity extends AppCompatActivity {
                 });
     }
 
+    /** Re-enables the message input and send controls after a send attempt completes. */
     private void resetSendState() {
         isSending = false;
         buttonSend.setEnabled(true);
@@ -228,6 +248,13 @@ public class ChatActivity extends AppCompatActivity {
         inputMessage.requestFocus();
     }
 
+    /**
+     * Decodes a Base64 profile image and replaces the fallback avatar when successful.
+     *
+     * @param imageView view that displays the decoded image
+     * @param fallbackView text view used as the fallback avatar
+     * @param encodedImage Base64-encoded image data
+     */
     private void displayProfileImage(ImageView imageView, TextView fallbackView, String encodedImage) {
         try {
             byte[] bytes = Base64.decode(encodedImage, Base64.DEFAULT);
@@ -242,6 +269,7 @@ public class ChatActivity extends AppCompatActivity {
         }
     }
 
+    /** Removes the Firestore message listener when the activity is destroyed. */
     @Override protected void onDestroy() {
         super.onDestroy();
         if (firestoreMessagesListener != null) firestoreMessagesListener.remove();

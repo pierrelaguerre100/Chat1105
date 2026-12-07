@@ -29,6 +29,11 @@ public class SignInActivity extends AppCompatActivity {
     private MaterialButton buttonSignIn;
     private ProgressBar progressBar;
 
+    /**
+     * Initializes sign-in controls and redirects an already authenticated user.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -53,6 +58,11 @@ public class SignInActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Checks whether the entered email and password are valid.
+     *
+     * @return true if the sign-in details are complete and valid
+     */
     private boolean isValidSignInDetails() {
         String email = inputEmail.getText().toString().trim();
         String password = inputPassword.getText().toString();
@@ -62,6 +72,7 @@ public class SignInActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Authenticates the entered credentials with Firebase. */
     private void signIn() {
         loading(true);
         String email = inputEmail.getText().toString().trim().toLowerCase(Locale.ROOT);
@@ -83,6 +94,11 @@ public class SignInActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Loads and stores the signed-in user's profile information.
+     *
+     * @param user the authenticated Firebase user
+     */
     private void loadProfile(FirebaseUser user) {
         FirebaseFirestore.getInstance().collection(Constants.KEY_COLLECTION_USERS).document(user.getUid()).get()
                 .addOnCompleteListener(this, task -> {
@@ -116,15 +132,26 @@ public class SignInActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Displays a short application toast.
+     *
+     * @param message text to display
+     */
     private void showToast(String message) {
         Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show();
     }
 
+    /**
+     * Toggles the loading state of the sign-in controls.
+     *
+     * @param isLoading true to show loading UI, false to show sign-in controls
+     */
     private void loading(boolean isLoading) {
         buttonSignIn.setVisibility(isLoading ? View.INVISIBLE : View.VISIBLE);
         progressBar.setVisibility(isLoading ? View.VISIBLE : View.INVISIBLE);
     }
 
+    /** Opens the main activity and clears the sign-in activity from the back stack. */
     private void openMainActivity() {
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

@@ -33,6 +33,11 @@ public class SearchUserActivity extends AppCompatActivity implements UserAdapter
     private ProgressBar progressBar;
     private TextView textEmpty;
 
+    /**
+     * Initializes the user search screen and its controls.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_search_user);
@@ -55,6 +60,11 @@ public class SearchUserActivity extends AppCompatActivity implements UserAdapter
         });
     }
 
+    /**
+     * Searches Firestore for a user with the entered email address.
+     *
+     * @param email email address to search for
+     */
     private void search(String email) {
         users.clear();
         adapter.notifyDataSetChanged();
@@ -98,6 +108,11 @@ public class SearchUserActivity extends AppCompatActivity implements UserAdapter
                 });
     }
 
+    /**
+     * Opens the chat screen for the selected user.
+     *
+     * @param user the selected user
+     */
     @Override public void onUserClicked(User user) {
         Intent intent = new Intent(this, ChatActivity.class);
         intent.putExtra(Constants.KEY_RECEIVER_ID, user.getUserId());

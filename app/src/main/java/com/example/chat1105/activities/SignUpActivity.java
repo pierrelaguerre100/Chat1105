@@ -47,6 +47,11 @@ public class SignUpActivity extends AppCompatActivity {
     private MaterialButton buttonSignUp;
     private ProgressBar progressBar;
 
+    /**
+     * Initializes the sign-up controls and image picker.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_sign_up);
@@ -72,6 +77,11 @@ public class SignUpActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Loads and encodes a selected profile image.
+     *
+     * @param imageUri URI of the selected image
+     */
     private void setProfileImage(Uri imageUri) {
         if (imageUri == null) return;
         try (InputStream inputStream = getContentResolver().openInputStream(imageUri)) {
@@ -85,6 +95,11 @@ public class SignUpActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Checks whether all registration fields contain valid values.
+     *
+     * @return true if the registration details are valid
+     */
     private boolean isValidSignUpDetails() {
         if (inputName.getText().toString().trim().isEmpty()) { showToast("Please Enter your Name"); return false; }
         if (inputEmail.getText().toString().trim().isEmpty()) { showToast("Please Enter your Email"); return false; }
@@ -96,6 +111,7 @@ public class SignUpActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Creates the Firebase account and saves the user's profile document. */
     private void signUp() {
         loading(true);
         String name = inputName.getText().toString().trim();
@@ -146,6 +162,12 @@ public class SignUpActivity extends AppCompatActivity {
                 });
     }
 
+    /**
+     * Creates a resized Base64-encoded JPEG representation of a bitmap.
+     *
+     * @param bitmap source profile image
+     * @return Base64-encoded preview image
+     */
     private String encodeImage(Bitmap bitmap) {
         int previewWidth = 150;
         int previewHeight = bitmap.getHeight() * previewWidth / Math.max(bitmap.getWidth(), 1);
@@ -155,10 +177,20 @@ public class SignUpActivity extends AppCompatActivity {
         return Base64.encodeToString(output.toByteArray(), Base64.DEFAULT);
     }
 
+    /**
+     * Displays a short application toast.
+     *
+     * @param message text to display
+     */
     private void showToast(String message) {
         Toast.makeText(getApplicationContext(), message, Toast.LENGTH_SHORT).show();
     }
 
+    /**
+     * Toggles the loading state of the registration controls.
+     *
+     * @param isLoading true to show loading UI, false to show registration controls
+     */
     private void loading(boolean isLoading) {
         buttonSignUp.setVisibility(isLoading ? View.INVISIBLE : View.VISIBLE);
         progressBar.setVisibility(isLoading ? View.VISIBLE : View.INVISIBLE);

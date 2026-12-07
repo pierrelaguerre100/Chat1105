@@ -17,6 +17,11 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.Locale;
 
 public class SplashActivity extends AppCompatActivity {
+    /**
+     * Displays the splash screen briefly and routes the user based on authentication state.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);

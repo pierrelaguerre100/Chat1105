@@ -50,6 +50,11 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
     private TextView textEmpty;
     private ActivityResultLauncher<String> profileImagePicker;
 
+    /**
+     * Initializes the main screen and loads conversations and profile information.
+     *
+     * @param savedInstanceState previously saved activity state, if any
+     */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -81,6 +86,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         requestNotificationPermission();
     }
 
+    /** Loads the signed-in user's conversations from Firestore. */
     private void loadConversations() {
         String userId = preferenceManager.getString(Constants.KEY_USER_ID);
         conversationsListener = database.collection(Constants.KEY_COLLECTION_CONVERSATIONS)
@@ -110,6 +116,12 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
                 });
     }
 
+    /**
+     * Loads the display name and image for a conversation participant.
+     *
+     * @param conversation conversation being populated
+     * @param otherId identifier of the other participant
+     */
     private void loadParticipantName(Conversation conversation, String otherId) {
         database.collection(Constants.KEY_COLLECTION_USERS).document(otherId).get()
                 .addOnSuccessListener(document -> {
@@ -122,6 +134,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
                 });
     }
 
+    /** Signs out the Firebase user and clears saved sign-in preferences. */
     private void signOut() {
         if (conversationsListener != null) conversationsListener.remove();
         FirebaseAuth.getInstance().signOut();
@@ -136,12 +149,18 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         finish();
     }
 
+    /** Removes the conversations Firestore listener when the activity is destroyed. */
     @Override
     protected void onDestroy() {
         super.onDestroy();
         if (conversationsListener != null) conversationsListener.remove();
     }
 
+    /**
+     * Opens the chat selected from the conversation list.
+     *
+     * @param conversation the selected conversation
+     */
     @Override
     public void onConversationClicked(Conversation conversation) {
         Intent intent = new Intent(this, ChatActivity.class);
@@ -153,6 +172,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         startActivity(intent);
     }
 
+    /** Requests notification permission on Android versions that require runtime authorization. */
     private void requestNotificationPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -161,6 +181,13 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         }
     }
 
+    /**
+     * Handles the result of the notification permission request.
+     *
+     * @param requestCode requested permission code
+     * @param permissions requested permission names
+     * @param grantResults permission grant or denial results
+     */
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -171,6 +198,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         }
     }
 
+    /** Loads and displays the signed-in user's profile details. */
     private void loadCurrentUserProfile() {
         TextView fallbackAvatar = findViewById(R.id.textCurrentUserAvatar);
         ImageView profileImage = findViewById(R.id.imageCurrentUserProfile);
@@ -208,6 +236,13 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
                 });
     }
 
+    /**
+     * Decodes a Base64 profile image and updates the profile image views.
+     *
+     * @param profileImage image view that displays the profile image
+     * @param fallbackAvatar text view used as a fallback avatar
+     * @param encodedImage Base64-encoded profile image
+     */
     private void displayCurrentUserImage(ImageView profileImage, TextView fallbackAvatar, String encodedImage) {
         try {
             byte[] bytes = Base64.decode(encodedImage, Base64.DEFAULT);
@@ -222,6 +257,11 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         }
     }
 
+    /**
+     * Resizes and saves a profile image selected by the user.
+     *
+     * @param uri URI of the selected image
+     */
     private void onProfileImageSelected(Uri uri) {
         if (uri == null) return;
 

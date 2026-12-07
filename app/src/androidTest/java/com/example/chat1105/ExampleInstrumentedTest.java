@@ -17,6 +17,9 @@ import static org.junit.Assert.*;
  */
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
+    /**
+     * Verifies that the instrumented test is running in the application package context.
+     */
     @Test
     public void useAppContext() {
         // Context of the app under test.

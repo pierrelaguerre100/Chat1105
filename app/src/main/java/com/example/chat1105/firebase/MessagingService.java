@@ -22,6 +22,9 @@ import com.google.firebase.messaging.RemoteMessage;
 public class MessagingService extends FirebaseMessagingService {
     private static final String CHANNEL_ID = "chat_messages";
 
+    /**
+     * Retrieves the current Firebase Cloud Messaging token and stores it on the signed-in user.
+     */
     public static void updateFcmToken() {
         FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
             if (FirebaseAuth.getInstance().getCurrentUser() != null) {
@@ -33,12 +36,22 @@ public class MessagingService extends FirebaseMessagingService {
         });
     }
 
+    /**
+     * Handles generation of a new FCM registration token.
+     *
+     * @param token the newly generated FCM registration token
+     */
     @Override
     public void onNewToken(@NonNull String token) {
         super.onNewToken(token);
         updateFcmToken();
     }
 
+    /**
+     * Handles an incoming push message and displays a local notification.
+     *
+     * @param message the received FCM remote message
+     */
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
         super.onMessageReceived(message);
@@ -48,6 +61,12 @@ public class MessagingService extends FirebaseMessagingService {
         showNotification(message.getData().get("title"), notificationBody);
     }
 
+    /**
+     * Creates and displays a local chat notification.
+     *
+     * @param title notification title
+     * @param message notification text
+     */
     private void showNotification(String title, String message) {
         createNotificationChannel();
         Intent intent = new Intent(this, MainActivity.class);
@@ -67,6 +86,7 @@ public class MessagingService extends FirebaseMessagingService {
         notificationManager.notify(0, builder.build());
     }
 
+    /** Creates the Android notification channel used for chat messages. */
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             CharSequence name = "Chat Messages";
