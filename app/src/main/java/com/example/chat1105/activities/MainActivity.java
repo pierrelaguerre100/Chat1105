@@ -1,6 +1,7 @@
 package com.example.chat1105.activities;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -262,6 +263,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
      *
      * @param uri URI of the selected image
      */
+    @SuppressLint("ThreadConstraint")
     private void onProfileImageSelected(Uri uri) {
         if (uri == null) return;
 
