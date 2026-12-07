@@ -1,14 +1,14 @@
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore} = require("firebase-admin/firestore");
 const {getMessaging} = require("firebase-admin/messaging");
-const {onValueCreated} = require("firebase-functions/v2/database");
+const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 
 initializeApp();
 
-exports.sendChatNotification = onValueCreated(
-  "/chats/{chatId}/messages/{messageId}",
+exports.sendChatNotification = onDocumentCreated(
+  "messages/{messageId}",
   async (event) => {
-    const message = event.data.val();
+    const message = event.data?.data();
     if (!message || !message.senderId || !message.receiverId) return null;
 
     const firestore = getFirestore();
@@ -22,18 +22,18 @@ exports.sendChatNotification = onValueCreated(
 
     const sender = senderSnapshot.data();
     const title = sender?.name || sender?.email || "New message";
+    const body = message.text || "Sent a message";
 
     return getMessaging().send({
       token,
-      notification: {title, body: message.text || "Sent a message"},
+      notification: {title, body},
       data: {
         title,
-        body: message.text || "Sent a message",
-        chatId: event.params.chatId,
+        body,
+        chatId: message.chatId || "",
         senderId: message.senderId,
       },
       android: {priority: "high"},
     });
   }
 );
-

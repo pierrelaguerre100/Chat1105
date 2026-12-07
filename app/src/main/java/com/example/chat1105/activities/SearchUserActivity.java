@@ -102,6 +102,7 @@ public class SearchUserActivity extends AppCompatActivity implements UserAdapter
         Intent intent = new Intent(this, ChatActivity.class);
         intent.putExtra(Constants.KEY_RECEIVER_ID, user.getUserId());
         intent.putExtra(Constants.KEY_NAME, user.getName() == null ? user.getEmail() : user.getName());
+        intent.putExtra(Constants.KEY_IMAGE, user.getImage());
         startActivity(intent);
         finish();
     }

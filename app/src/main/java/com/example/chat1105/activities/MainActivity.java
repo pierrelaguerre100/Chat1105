@@ -3,11 +3,19 @@ package com.example.chat1105.activities;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
@@ -27,6 +35,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +48,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
     private ListenerRegistration conversationsListener;
     private RecyclerView conversationsRecyclerView;
     private TextView textEmpty;
+    private ActivityResultLauncher<String> profileImagePicker;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,6 +71,11 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         FloatingActionButton buttonNewChat = findViewById(R.id.buttonNewChat);
         buttonNewChat.setOnClickListener(v -> startActivity(new Intent(this, SearchUserActivity.class)));
         findViewById(R.id.textLogout).setOnClickListener(v -> signOut());
+        profileImagePicker = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                this::onProfileImageSelected);
+
+        loadCurrentUserProfile();
         loadConversations();
         MessagingService.updateFcmToken();
         requestNotificationPermission();
@@ -133,6 +149,7 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
         intent.putExtra(Constants.KEY_RECEIVER_ID, preferenceManager.getString(Constants.KEY_USER_ID).equals(conversation.getParticipant1())
                 ? conversation.getParticipant2() : conversation.getParticipant1());
         intent.putExtra(Constants.KEY_NAME, conversation.getParticipantName());
+        intent.putExtra(Constants.KEY_IMAGE, conversation.getParticipantImage());
         startActivity(intent);
     }
 
@@ -151,6 +168,103 @@ public class MainActivity extends AppCompatActivity implements ConversationAdapt
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 MessagingService.updateFcmToken();
             }
+        }
+    }
+
+    private void loadCurrentUserProfile() {
+        TextView fallbackAvatar = findViewById(R.id.textCurrentUserAvatar);
+        ImageView profileImage = findViewById(R.id.imageCurrentUserProfile);
+
+        String name = preferenceManager.getString(Constants.KEY_NAME);
+        String fallbackInitial = name == null || name.trim().isEmpty()
+                ? "U" : name.trim().substring(0, 1).toUpperCase();
+        fallbackAvatar.setText(fallbackInitial);
+        View.OnClickListener openImagePicker = v -> {
+            if (profileImagePicker != null) profileImagePicker.launch("image/*");
+        };
+        fallbackAvatar.setOnClickListener(openImagePicker);
+        profileImage.setOnClickListener(openImagePicker);
+
+        String storedImage = preferenceManager.getString(Constants.KEY_IMAGE);
+        if (storedImage != null && !storedImage.isEmpty()) {
+            displayCurrentUserImage(profileImage, fallbackAvatar, storedImage);
+        }
+
+        String userId = preferenceManager.getString(Constants.KEY_USER_ID);
+        if (userId == null || userId.isEmpty()) return;
+
+        database.collection(Constants.KEY_COLLECTION_USERS).document(userId).get()
+                .addOnSuccessListener(document -> {
+                    if (!document.exists()) return;
+                    String userName = document.getString(Constants.KEY_NAME);
+                    String image = document.getString(Constants.KEY_IMAGE);
+
+                    if (userName != null && !userName.isEmpty()) {
+                        fallbackAvatar.setText(userName.trim().substring(0, 1).toUpperCase());
+                    }
+                    if (image != null && !image.isEmpty()) {
+                        displayCurrentUserImage(profileImage, fallbackAvatar, image);
+                    }
+                });
+    }
+
+    private void displayCurrentUserImage(ImageView profileImage, TextView fallbackAvatar, String encodedImage) {
+        try {
+            byte[] bytes = Base64.decode(encodedImage, Base64.DEFAULT);
+            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bitmap != null) {
+                profileImage.setImageBitmap(bitmap);
+                profileImage.setVisibility(View.VISIBLE);
+                fallbackAvatar.setVisibility(View.GONE);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Keep the initial-based fallback avatar.
+        }
+    }
+
+    private void onProfileImageSelected(Uri uri) {
+        if (uri == null) return;
+
+        try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
+            if (bitmap == null) {
+                Toast.makeText(this, "Could not load that image", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int previewWidth = 150;
+            int previewHeight = bitmap.getHeight() * previewWidth / Math.max(bitmap.getWidth(), 1);
+            if (previewHeight < 1) previewHeight = 1;
+            Bitmap previewBitmap = Bitmap.createScaledBitmap(bitmap, previewWidth, previewHeight, true);
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            previewBitmap.compress(Bitmap.CompressFormat.JPEG, 50, output);
+            String encodedImage = Base64.encodeToString(output.toByteArray(), Base64.DEFAULT);
+
+            ImageView profileImage = findViewById(R.id.imageCurrentUserProfile);
+            TextView fallbackAvatar = findViewById(R.id.textCurrentUserAvatar);
+            profileImage.setImageBitmap(previewBitmap);
+            profileImage.setVisibility(View.VISIBLE);
+            fallbackAvatar.setVisibility(View.GONE);
+
+            String userId = preferenceManager.getString(Constants.KEY_USER_ID);
+            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+                userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+            }
+            if (userId == null || userId.isEmpty()) {
+                Toast.makeText(this, "Could not update profile", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            preferenceManager.putString(Constants.KEY_IMAGE, encodedImage);
+            database.collection(Constants.KEY_COLLECTION_USERS).document(userId)
+                    .update(Constants.KEY_IMAGE, encodedImage)
+                    .addOnSuccessListener(unused ->
+                            Toast.makeText(this, "Profile image updated", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(error ->
+                            Toast.makeText(this, "Failed to update profile image", Toast.LENGTH_SHORT).show());
+        } catch (Exception exception) {
+            Toast.makeText(this, "Could not load that image", Toast.LENGTH_SHORT).show();
         }
     }
 }
